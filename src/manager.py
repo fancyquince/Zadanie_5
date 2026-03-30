@@ -1,4 +1,4 @@
-from src.models import Apartment, Bill, Parameters, Tenant, Transfer
+from src.models import Apartment, Bill, Parameters, Tenant, Transfer, ApartmentSettlement
 
 
 class Manager:
@@ -23,3 +23,35 @@ class Manager:
             if tenant.apartment not in self.apartments:
                 return False
         return True
+    
+    def get_apartment_costs(self, apartment_key: str, year: int | None = None, month: int | None = None) -> float | None:
+        if apartment_key not in self.apartments:
+            return None
+            
+        if month is not None and not (1 <= month <= 12):
+            raise ValueError("Nieprawidłowy miesiąc")
+
+        return sum(
+            bill.amount_pln for bill in self.bills
+            if bill.apartment == apartment_key
+            and (year is None or bill.settlement_year == year)
+            and (month is None or bill.settlement_month == month)
+        )
+
+    def generate_apartment_settlement(self, apartment_key: str, year: int, month: int) -> ApartmentSettlement:
+        total_bills_pln = self.get_apartment_costs(apartment_key, year, month) or 0.0
+        
+        total_rent_pln = sum(
+            tenant.rent_pln for tenant in self.tenants.values()
+            if tenant.apartment == apartment_key
+        )
+        
+        return ApartmentSettlement(
+            apartment=apartment_key,
+            month=month,
+            year=year,
+            total_rent_pln=total_rent_pln,
+            total_bills_pln=total_bills_pln,
+            total_due_pln=total_bills_pln + total_rent_pln
+        )
+    

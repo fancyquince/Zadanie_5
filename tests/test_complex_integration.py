@@ -1,8 +1,7 @@
-
-
+import pytest
 from src.manager import Manager
 from src.models import Parameters
-from src.models import Bill
+from src.models import Bill,Apartment
 
 
 def test_apartment_costs_with_optional_parameters():
@@ -51,3 +50,26 @@ def test_apartment_costs_with_optional_parameters():
 
     costs = manager.get_apartment_costs('apart-polanka')
     assert costs == 3532.0
+
+def test_get_apartment_costs(monkeypatch):
+    monkeypatch.setattr(Manager, 'load_data', lambda self: None)
+    
+    manager = Manager(Parameters())
+    manager.apartments = {'A1': Apartment(key='A1', name='', location='', area_m2=0, rooms={})}
+    manager.bills = [
+        Bill(amount_pln=200.0, date_due='', apartment='A1', settlement_year=2024, settlement_month=3, type=''),
+        Bill(amount_pln=250.0, date_due='', apartment='A1', settlement_year=2024, settlement_month=3, type=''),
+        Bill(amount_pln=100.0, date_due='', apartment='A1', settlement_year=2024, settlement_month=4, type='')
+    ]
+    
+    assert manager.get_apartment_costs('A1', 2024, 3) == 450.0
+    assert manager.get_apartment_costs('A1', 2024, 5) == 0.0
+    assert manager.get_apartment_costs('A2', 2024, 3) is None
+    assert manager.get_apartment_costs('A1', 2024) == 550.0
+    assert manager.get_apartment_costs('A1') == 550.0
+    
+    with pytest.raises(ValueError):
+        manager.get_apartment_costs('A1', 2024, 13)
+    with pytest.raises(ValueError):
+        manager.get_apartment_costs('A1', 2024, 0)
+
